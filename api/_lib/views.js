@@ -2,12 +2,14 @@
 
 'use strict';
 
-const { escapeHtml, escapeJson, publicAssetUrl } = require('./html');
+const { escapeHtml, escapeJson, publicAssetUrl, downloadUrl } = require('./html');
 const { SITE_URL, SITE_NAME, LOGO_URL, renderPage } = require('./layout');
 
 const BOOKS_URL = `${SITE_URL}/books`;
+const INDEX_TITLE = 'Books by Braxton Bruzzzy';
 const INDEX_DESCRIPTION =
-  'Published books by Braxton Bruzzzy and BraxCode Digitals Foundation — covers, genres and chapter lists.';
+  'Published books by Braxton Bruzzzy and BraxCode Digitals Foundation — covers, series, chapter lists, read and download links.';
+const INDEX_INTRO = 'Every published book by Braxton Bruzzzy, with covers, series and complete chapter lists.';
 
 function plainText(value) {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
@@ -33,14 +35,19 @@ function isAdultRating(ageRating) {
   return /(^|\D)18(\D|$)/.test(plainText(ageRating));
 }
 
+function chapterCountLabel(count) {
+  const total = Number(count) || 0;
+  if (total === 0) return 'No chapters yet';
+  return total === 1 ? '1 chapter' : `${total} chapters`;
+}
+
 function metaLine(book) {
-  const parts = [];
-  if (plainText(book.genre)) parts.push(escapeHtml(plainText(book.genre)));
-  if (plainText(book.ageRating)) {
-    parts.push(`<span class="book-age">${escapeHtml(plainText(book.ageRating))}</span>`);
-  }
-  if (parts.length === 0) return '';
-  return `<p class="book-meta">${parts.join(' · ')}</p>`;
+  const genre = plainText(book.genre);
+  const adult = isAdultRating(book.ageRating);
+  if (!genre && !adult) return '';
+  return `<p class="book-meta">${genre ? `<span class="book-genre">${escapeHtml(genre)}</span>` : ''}${
+    adult ? '<span class="book-badge">18+</span>' : ''
+  }</p>`;
 }
 
 function coverMarkup(book, options) {
@@ -49,7 +56,7 @@ function coverMarkup(book, options) {
   if (coverUrl) {
     return `<div class="book-cover book-cover-media">
           <img class="book-cover-img" src="${escapeHtml(coverUrl)}" alt="Cover of ${escapeHtml(book.title)}"
-            loading="${opts.eager ? 'eager' : 'lazy'}" decoding="async" />
+            width="400" height="600" loading="${opts.eager ? 'eager' : 'lazy'}" decoding="async" />
         </div>`;
   }
   const series = plainText(book.series);
@@ -68,18 +75,57 @@ function adultNotice(book) {
 
 function bookCard(book) {
   const url = bookPath(book);
-  const subtitle = plainText(book.subtitle);
   const blurb = shorten(book.blurb, 180);
   return `<li class="book-card">
         ${coverMarkup(book)}
         <div class="book-body">
-          <h2 class="book-title"><a href="${escapeHtml(url)}">${escapeHtml(book.title)}</a></h2>
-          ${subtitle ? `<p class="book-subtitle">${escapeHtml(subtitle)}</p>` : ''}
+          <h3 class="book-title"><a href="${escapeHtml(url)}">${escapeHtml(book.title)}</a></h3>
           ${metaLine(book)}
           ${blurb ? `<p class="book-blurb">${escapeHtml(blurb)}</p>` : ''}
+          <p class="book-chapter-count">${escapeHtml(chapterCountLabel(book.chapterCount))}</p>
           <a class="btn btn-ghost book-btn" href="${escapeHtml(url)}">View book</a>
         </div>
       </li>`;
+}
+
+function bookGrid(books) {
+  return `<ul class="book-grid">
+      ${books.map(bookCard).join('\n      ')}
+    </ul>`;
+}
+
+function groupBooks(books) {
+  const groups = [];
+  const bySeries = new Map();
+  const standalone = [];
+
+  books.forEach((book) => {
+    const series = plainText(book.series);
+    if (!series) {
+      standalone.push(book);
+      return;
+    }
+    let group = bySeries.get(series);
+    if (!group) {
+      group = { series, books: [] };
+      bySeries.set(series, group);
+      groups.push(group);
+    }
+    group.books.push(book);
+  });
+
+  return { groups, standalone };
+}
+
+function seriesSection(group, index) {
+  const id = `series-${index + 1}`;
+  return `<section class="series-block" aria-labelledby="${id}">
+      <div class="series-head">
+        <p class="section-eyebrow">Series</p>
+        <h2 id="${id}">${escapeHtml(group.series)}</h2>
+      </div>
+      ${bookGrid(group.books)}
+    </section>`;
 }
 
 function indexJsonLd(books, canonical) {
@@ -97,7 +143,7 @@ function indexJsonLd(books, canonical) {
         '@type': 'CollectionPage',
         '@id': `${canonical}#page`,
         url: canonical,
-        name: `Books — ${SITE_NAME}`,
+        name: INDEX_TITLE,
         description: INDEX_DESCRIPTION,
         isPartOf: { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL, name: SITE_NAME },
         mainEntity: { '@id': `${canonical}#books` }
@@ -114,32 +160,45 @@ function indexJsonLd(books, canonical) {
 }
 
 function renderBooksIndex(books) {
-  const firstCover = books.map((book) => publicAssetUrl(book.coverUrl)).find(Boolean);
+  const coverBook = books.find((book) => publicAssetUrl(book.coverUrl));
+  const firstCover = coverBook ? publicAssetUrl(coverBook.coverUrl) : '';
+  const grouped = groupBooks(books);
+
   const list =
     books.length > 0
-      ? `<ul class="book-grid">
-      ${books.map(bookCard).join('\n      ')}
-    </ul>`
+      ? `${grouped.groups.map(seriesSection).join('\n    ')}${
+          grouped.standalone.length > 0
+            ? `${
+                grouped.groups.length > 0
+                  ? '\n    <h2 class="book-section-title">Standalone books</h2>'
+                  : ''
+              }\n    ${bookGrid(grouped.standalone)}`
+            : ''
+        }`
       : `<p class="book-empty">No books have been published yet. Check back soon.</p>`;
 
-  const body = `    <section class="section" aria-labelledby="books-page-title">
+  const body = `    <section class="books-hero">
       <div class="wrap">
-        <div class="book-page-head">
-          <p class="section-eyebrow">Library</p>
-          <h1 id="books-page-title">Books</h1>
-          <p class="book-intro">${escapeHtml(INDEX_DESCRIPTION)}</p>
-        </div>
+        <p class="section-eyebrow">Library</p>
+        <h1 id="books-page-title">${escapeHtml(INDEX_TITLE)}</h1>
+        <p class="book-intro">${escapeHtml(INDEX_INTRO)}</p>
+        <p class="books-publisher">Published by ${escapeHtml(SITE_NAME)}</p>
+      </div>
+    </section>
+
+    <section class="books-library" aria-labelledby="books-page-title">
+      <div class="wrap">
         ${list}
       </div>
     </section>`;
 
   return renderPage({
-    title: `Books — ${SITE_NAME}`,
+    title: `${INDEX_TITLE} — ${SITE_NAME}`,
     description: INDEX_DESCRIPTION,
     canonical: BOOKS_URL,
     ogType: 'website',
     ogImage: firstCover || LOGO_URL,
-    imageAlt: firstCover ? `Cover of ${plainText(books[0].title)}` : `${SITE_NAME} logo`,
+    imageAlt: coverBook ? `Cover of ${plainText(coverBook.title)}` : `${SITE_NAME} logo`,
     jsonLd: indexJsonLd(books, BOOKS_URL),
     currentPage: 'books',
     body
@@ -158,21 +217,74 @@ function breadcrumbJsonLd(book, canonical) {
   };
 }
 
-function chapterList(chapters) {
+function chapterParts(chapters, canonical) {
+  return chapters.map((chapter, index) => {
+    const number = chapter.number > 0 ? chapter.number : index + 1;
+    return {
+      '@type': 'Chapter',
+      name: plainText(chapter.title) || `Chapter ${number}`,
+      position: index + 1,
+      url: `${canonical}#chapter-${number}`
+    };
+  });
+}
+
+function readDownloadActions(fileUrl, baseName, label) {
+  const readUrl = publicAssetUrl(fileUrl);
+  if (!readUrl) return '';
+  const download = downloadUrl(readUrl, baseName);
+  const name = label ? ` for ${label}` : '';
+  return `<div class="chapter-actions">
+            <a class="btn btn-ghost btn-sm" href="${escapeHtml(readUrl)}" target="_blank"
+              rel="noopener noreferrer">Read${escapeHtml(name)}</a>
+            ${
+              download
+                ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(download)}" rel="noopener">Download${escapeHtml(
+                    name
+                  )}</a>`
+                : ''
+            }
+          </div>`;
+}
+
+function bookFileActions(book) {
+  const fileUrl = publicAssetUrl(book.fileUrl);
+  if (!fileUrl) return '';
+  const download = downloadUrl(fileUrl, book.title);
+  return `<div class="book-actions book-read-actions">
+            <a class="btn btn-primary" href="${escapeHtml(fileUrl)}" target="_blank"
+              rel="noopener noreferrer">Read</a>
+            ${
+              download
+                ? `<a class="btn btn-ghost" href="${escapeHtml(download)}" rel="noopener">Download</a>`
+                : ''
+            }
+          </div>`;
+}
+
+function chapterList(chapters, book) {
   if (chapters.length === 0) {
     return `<p class="book-empty">No chapters have been published yet.</p>`;
   }
   return `<ol class="chapter-list">
         ${chapters
-          .map(
-            (chapter) => `<li class="chapter-item">
-          <span class="chapter-num" aria-hidden="true">${escapeHtml(String(chapter.number))}</span>
+          .map((chapter) => {
+            const number = chapter.number > 0 ? chapter.number : 0;
+            const title = plainText(chapter.title) || `Chapter ${number}`;
+            const summary = plainText(chapter.summary);
+            return `<li class="chapter-item" id="chapter-${number}">
+          <span class="chapter-num" aria-hidden="true">${escapeHtml(String(number))}</span>
           <div class="chapter-body">
-            <h3>${escapeHtml(chapter.title)}</h3>
-            ${plainText(chapter.summary) ? `<p>${escapeHtml(plainText(chapter.summary))}</p>` : ''}
+            <h3>${escapeHtml(title)}</h3>
+            ${summary ? `<p>${escapeHtml(summary)}</p>` : ''}
+            ${
+              chapter.fileUrl
+                ? readDownloadActions(chapter.fileUrl, `${book.title} chapter ${number}`, '')
+                : ''
+            }
           </div>
-        </li>`
-          )
+        </li>`;
+          })
           .join('\n        ')}
       </ol>`;
 }
@@ -184,27 +296,31 @@ function renderBookPage(book, chapters) {
   const subtitle = plainText(book.subtitle);
   const series = plainText(book.series);
   const coverUrl = publicAssetUrl(book.coverUrl);
-  const description = shorten(blurb, 160) || `${title} by Braxton Bruzzzy, published by ${SITE_NAME}.`;
+  const description = `${title} by Braxton Bruzzzy${
+    blurb ? ` — ${shorten(blurb, 140)}` : ''
+  }. Published by ${SITE_NAME}.`;
+
+  const bookJsonLd = {
+    '@type': 'Book',
+    '@id': `${canonical}#book`,
+    name: title,
+    description: blurb,
+    genre: plainText(book.genre) || undefined,
+    image: coverUrl || undefined,
+    url: canonical,
+    author: { '@id': `${SITE_URL}/braxton#person` },
+    publisher: { '@id': `${SITE_URL}/#organization` }
+  };
+
+  const parts = chapterParts(chapters, canonical);
+  if (parts.length > 0) bookJsonLd.hasPart = parts;
 
   const jsonLd = escapeJson({
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Book',
-        '@id': `${canonical}#book`,
-        name: title,
-        description: blurb,
-        genre: plainText(book.genre) || undefined,
-        image: coverUrl || undefined,
-        url: canonical,
-        author: { '@id': `${SITE_URL}/braxton#person` },
-        publisher: { '@id': `${SITE_URL}/#organization` }
-      },
-      breadcrumbJsonLd(book, canonical)
-    ]
+    '@graph': [bookJsonLd, breadcrumbJsonLd(book, canonical)]
   });
 
-  const body = `    <section class="section" aria-labelledby="book-title">
+  const body = `    <section class="section book-page" aria-labelledby="book-title">
       <div class="wrap">
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <ol>
@@ -225,18 +341,19 @@ function renderBookPage(book, chapters) {
             ${metaLine(book)}
             ${adultNotice(book)}
             ${blurb ? `<p class="book-blurb">${escapeHtml(blurb)}</p>` : ''}
+            ${bookFileActions(book)}
           </div>
         </article>
 
         <section class="book-chapters" aria-labelledby="chapters-title">
           <h2 id="chapters-title">Chapters</h2>
-          ${chapterList(chapters)}
+          ${chapterList(chapters, book)}
         </section>
       </div>
     </section>`;
 
   return renderPage({
-    title: `${title} — Books — ${SITE_NAME}`,
+    title: `${title} by Braxton Bruzzzy — Books — ${SITE_NAME}`,
     description,
     canonical,
     ogType: 'book',
@@ -266,7 +383,7 @@ function renderNotFound() {
   return renderPage({
     title: `Book not found — ${SITE_NAME}`,
     description: 'That book could not be found on braxcode.com.',
-    canonical: `${SITE_URL}/books`,
+    canonical: BOOKS_URL,
     ogType: 'website',
     noindex: true,
     currentPage: 'books',

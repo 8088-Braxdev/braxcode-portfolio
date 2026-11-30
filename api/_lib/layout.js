@@ -98,6 +98,7 @@ function renderPage(options) {
   const jsonLd = options.jsonLd || '';
   const noindex = options.noindex === true;
   const currentPage = options.currentPage || '';
+  const bodyClass = options.bodyClass ? ` class="${escapeHtml(options.bodyClass)}"` : '';
 
   return `<!doctype html>
 <html lang="en">
@@ -135,7 +136,7 @@ function renderPage(options) {
   <link rel="stylesheet" href="/site.css" />${jsonLd ? `\n\n  <script type="application/ld+json">\n${jsonLd}\n  </script>` : ''}
 </head>
 
-<body>
+<body${bodyClass}>
   <a class="skip-link" href="#main">Skip to content</a>
 ${LOGO_SPRITE}
 ${header(currentPage)}

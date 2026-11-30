@@ -944,6 +944,161 @@ a:hover {
   font-size: 0.9375rem;
 }
 
+/* ===== NETWORK CARDS (founder page) ===== */
+.network-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  color: var(--text);
+}
+
+.network-card:hover {
+  color: var(--text);
+}
+
+.network-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 0;
+}
+
+.network-card .icon {
+  color: var(--coral);
+}
+
+.network-card p {
+  font-family: var(--font-c);
+  font-size: 0.8125rem;
+  color: var(--text3);
+  overflow-wrap: anywhere;
+}
+
+/* ===== BOOKS ===== */
+.book-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 1fr;
+}
+
+.book-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.book-card:hover {
+  border-color: var(--border2);
+  transform: translateY(-3px);
+}
+
+.book-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 230px;
+  padding: 22px 20px;
+  background: linear-gradient(160deg, rgba(255, 76, 76, 0.22), var(--bg3) 70%);
+  border-bottom: 1px solid var(--border);
+}
+
+.book-cover-genre {
+  font-family: var(--font-c);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.book-cover-title {
+  font-family: var(--font-h);
+  font-weight: 900;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: var(--coral);
+}
+
+.book-cover-sub {
+  font-size: 0.9375rem;
+  color: var(--text2);
+}
+
+.book-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+}
+
+.book-body h3 {
+  font-family: var(--font-h);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.book-genre {
+  font-family: var(--font-c);
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  color: var(--coral2);
+}
+
+.book-blurb {
+  font-size: 0.9375rem;
+  color: var(--text2);
+}
+
+.book-body .fine-print {
+  margin-top: 0;
+}
+
+.book-btn {
+  margin-top: auto;
+}
+
+/* ===== QUESTIONS ===== */
+.faq {
+  display: grid;
+  gap: 12px;
+  max-width: 820px;
+}
+
+.faq details {
+  padding: 16px 18px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.faq summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.faq summary::marker {
+  color: var(--coral);
+}
+
+.faq details[open] summary {
+  margin-bottom: 10px;
+  color: var(--coral);
+}
+
+.faq p {
+  font-size: 0.9375rem;
+  color: var(--text2);
+}
+
 /* ===== BREAKPOINTS ===== */
 @media (min-width: 640px) {
   .wrap {
@@ -955,7 +1110,8 @@ a:hover {
   }
 
   .card-grid,
-  .project-grid {
+  .project-grid,
+  .book-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 
@@ -1038,7 +1194,8 @@ a:hover {
 
 @media (min-width: 980px) {
   .card-grid,
-  .project-grid {
+  .project-grid,
+  .book-grid {
     grid-template-columns: repeat(3, 1fr);
   }
 }

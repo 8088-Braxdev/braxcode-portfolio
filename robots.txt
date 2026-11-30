@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://braxcode.com/sitemap.xml
+Sitemap: https://braxcode.com/sitemap-books.xml

@@ -47,8 +47,34 @@ function publicAssetUrl(value) {
   }
 }
 
+/* "EVIL THOUGHTS — Chapter 2" -> "evil-thoughts-chapter-2" */
+function slugifyFilename(value) {
+  return String(value || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80) || 'book';
+}
+
+/* Supabase Storage turns ?download=<name> into a Content-Disposition
+   attachment response, which forces a real download in the browser. */
+function downloadUrl(value, baseName) {
+  const safe = publicAssetUrl(value);
+  if (!safe) return '';
+  try {
+    const url = new URL(safe);
+    url.searchParams.set('download', `${slugifyFilename(baseName)}.pdf`);
+    return url.href;
+  } catch (error) {
+    return '';
+  }
+}
+
 module.exports = {
   escapeHtml,
   escapeJson,
-  publicAssetUrl
+  publicAssetUrl,
+  downloadUrl
 };

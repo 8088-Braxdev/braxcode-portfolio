@@ -60,8 +60,8 @@ function header(currentPage) {
       <nav class="site-nav" id="site-nav" aria-label="Main">
         <a href="/#services">Services</a>
         <a href="/#projects">Projects</a>
-        <a href="/#pricing">Pricing</a>
         <a href="/books"${current('books')}>Books</a>
+        <a href="/#pricing">Pricing</a>
         <a href="/#about">About</a>
         <a href="/#contact">Contact</a>
       </nav>

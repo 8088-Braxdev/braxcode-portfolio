@@ -1,6 +1,20 @@
 {
   "version": 2,
   "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/books",
+      "destination": "/api/books"
+    },
+    {
+      "source": "/books/:slug",
+      "destination": "/api/book?slug=:slug"
+    },
+    {
+      "source": "/sitemap-books.xml",
+      "destination": "/api/sitemap-books"
+    }
+  ],
   "redirects": [
     {
       "source": "/(.*)",

@@ -1225,6 +1225,27 @@
 
     const LOGO_SM = `<svg viewBox="0 0 200 200"><use href="#brax-logo"></use></svg>`;
 
+    /* Project rows come from Supabase, so every value is escaped before it
+       reaches markup. Links are limited to http(s) so a stored javascript:
+       URL cannot run when a card is clicked. */
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+
+    function safeUrl(value) {
+      const raw = String(value || '').trim();
+      if (!raw) return '';
+      try {
+        const url = new URL(raw, window.location.origin);
+        return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : '';
+      } catch (err) {
+        return '';
+      }
+    }
+
+
     let allProjects = [];
     let activeFilter = 'all';
     let searchQuery = '';
@@ -1262,19 +1283,30 @@
     function buildCard(p) {
       const tags = getTags(p);
       const date = p.created_at ? new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '';
-      const imgHTML = p.image_url ? `<img src="${p.image_url}" alt="${p.title || ''}" loading="lazy"/>` : `<div class="card-img-placeholder">${LOGO_SM}</div>`;
-      const tagsHTML = tags.map(t => `<span class="card-tag">${t.trim()}</span>`).join('');
-      const liveBtn = p.live_url
-        ? `<a class="card-btn primary" href="${p.live_url}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Live</a>`
+      const imgUrl = safeUrl(p.image_url);
+      const imgHTML = imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.title || '')}" loading="lazy"/>` : `<div class="card-img-placeholder">${LOGO_SM}</div>`;
+      const tagsHTML = tags.map(t => `<span class="card-tag">${escapeHtml(t.trim())}</span>`).join('');
+      const liveUrl = safeUrl(p.live_url);
+      const liveBtn = liveUrl
+        ? `<a class="card-btn primary" href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Live</a>`
         : `<span class="card-btn ghost" style="opacity:0.5;cursor:default;"><i class="fa-solid fa-clock"></i> Upcoming</span>`;
-      return `<div class="proj-card" onclick="openModal(${p.id})">
+      return `<div class="proj-card" data-id="${escapeHtml(p.id)}" onclick="openModalFromCard(this)">
         <div class="card-img-wrap">${imgHTML}<div class="card-overlay">${tagsHTML}</div></div>
         <div class="card-body">
-          <div class="card-title">${p.title}</div>
-          <div class="card-desc">${p.description || ''}</div>
+          <div class="card-title">${escapeHtml(p.title)}</div>
+          <div class="card-desc">${escapeHtml(p.description || '')}</div>
           <div class="card-footer"><span class="card-date">${date}</span><div class="card-links">${liveBtn}</div></div>
         </div>
       </div>`;
+    }
+
+    /* The card hands its id over as a string, so the value never goes through
+       an inline attribute where it could break out and inject script. */
+    function openModalFromCard(card) {
+      const raw = card.getAttribute('data-id');
+      if (raw === null) return;
+      const match = allProjects.find(x => String(x.id) === raw);
+      if (match) openModal(match.id);
     }
 
     function openModal(id) {
@@ -1282,16 +1314,19 @@
       if (!p) return;
       const tags = getTags(p);
       const features = getFeatures(p);
-      document.getElementById('modalImgWrap').innerHTML = p.image_url ? `<img src="${p.image_url}" alt="${p.title || ''}"/>` : `<div class="modal-img-ph">${LOGO_SM}</div>`;
-      document.getElementById('modalTags').innerHTML = tags.map(t => `<span class="modal-tag">${t.trim()}</span>`).join('');
+      const imgUrl = safeUrl(p.image_url);
+      document.getElementById('modalImgWrap').innerHTML = imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.title || '')}"/>` : `<div class="modal-img-ph">${LOGO_SM}</div>`;
+      document.getElementById('modalTags').innerHTML = tags.map(t => `<span class="modal-tag">${escapeHtml(t.trim())}</span>`).join('');
       document.getElementById('modalTitle').textContent = p.title;
       document.getElementById('modalDesc').textContent = p.description || '';
-      document.getElementById('modalFeatures').innerHTML = features.length ? `<div class="modal-feat-title">Core Features</div><ul class="feature-list">${features.map(f => `<li>${f.trim()}</li>`).join('')}</ul>` : '';
+      document.getElementById('modalFeatures').innerHTML = features.length ? `<div class="modal-feat-title">Core Features</div><ul class="feature-list">${features.map(f => `<li>${escapeHtml(f.trim())}</li>`).join('')}</ul>` : '';
       let actions = '';
-      if (p.live_url) actions += `<a class="modal-btn primary" href="${p.live_url}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> View Live</a>`;
+      const liveUrl = safeUrl(p.live_url);
+      const codeUrl = safeUrl(p.github_url);
+      if (liveUrl) actions += `<a class="modal-btn primary" href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> View Live</a>`;
       else actions += `<span class="modal-btn ghost" style="opacity:0.5;cursor:default;"><i class="fa-solid fa-clock"></i> Upcoming Project</span>`;
-      if (p.github_url) actions += `<a class="modal-btn ghost" href="${p.github_url}" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>`;
-      actions += `<a class="modal-btn ghost" href="https://wa.me/255618811359" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Discuss This</a>`;
+      if (codeUrl) actions += `<a class="modal-btn ghost" href="${escapeHtml(codeUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i> GitHub</a>`;
+      actions += `<a class="modal-btn ghost" href="https://wa.me/255618811359" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Discuss This</a>`;
       document.getElementById('modalActions').innerHTML = actions;
       document.getElementById('modal').classList.add('show');
       document.body.style.overflow = 'hidden';

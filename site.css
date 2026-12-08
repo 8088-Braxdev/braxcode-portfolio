@@ -2040,6 +2040,38 @@ body.has-book-bar {
   line-height: 1.18;
   max-width: 20em;
 }
+.vault-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 22px;
+}
+.vault-filter {
+  min-height: 40px;
+  padding: 8px 18px;
+  font-family: var(--font-c);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text2);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.vault-filter:hover {
+  color: var(--text);
+  border-color: var(--coral);
+}
+.vault-filter:focus-visible {
+  outline: 2px solid var(--coral);
+  outline-offset: 3px;
+}
+.vault-filter[aria-pressed="true"] {
+  color: #0b0b0f;
+  background: var(--coral);
+  border-color: var(--coral);
+}
 .vault-card { display: flex; flex-direction: column; gap: 8px; }
 .vault-tag {
   font-family: var(--font-c);

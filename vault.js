@@ -55,6 +55,10 @@
   var grid = document.getElementById('vaultGrid');
   var status = document.getElementById('vaultStatus');
   var resetTimers = new WeakMap();
+  var filters = document.getElementById('vaultFilters');
+  var TAG_PARAM = 'tag';
+  var allItems = [];
+  var currentTag = readTagFromUrl();
 
   function announce(message) {
     if (status) status.textContent = message;
@@ -209,6 +213,103 @@
     return card;
   }
 
+  /* ---------- Tag filter ---------- */
+
+  /* Tags are matched case-insensitively; the chip keeps the first spelling
+     the database returned, so "Prompt" and "prompt" are one filter. */
+  function tagKey(value) {
+    return text(value).toLowerCase();
+  }
+
+  function readTagFromUrl() {
+    try {
+      var value = new URLSearchParams(window.location.search).get(TAG_PARAM);
+      return tagKey(value);
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function writeTagToUrl(tag) {
+    if (!window.history || typeof window.history.replaceState !== 'function') return;
+    var url = new URL(window.location.href);
+    if (tag) url.searchParams.set(TAG_PARAM, tag);
+    else url.searchParams.delete(TAG_PARAM);
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }
+
+  function collectTags(items) {
+    var seen = new Map();
+    items.forEach(function (item) {
+      var label = text(item.tag);
+      if (label === '') return;
+      var key = tagKey(label);
+      if (!seen.has(key)) seen.set(key, label);
+    });
+    return Array.from(seen, function (entry) {
+      return { key: entry[0], label: entry[1] };
+    });
+  }
+
+  function tagLabel(tags) {
+    for (var i = 0; i < tags.length; i += 1) {
+      if (tags[i].key === currentTag) return tags[i].label;
+    }
+    return '';
+  }
+
+  function buildFilters(tags) {
+    if (!filters) return;
+
+    filters.replaceChildren();
+
+    /* One type is not worth a filter row: it would only show "All". */
+    if (tags.length < 2) {
+      filters.hidden = true;
+      return;
+    }
+
+    if (!tags.some(function (tag) { return tag.key === currentTag; })) currentTag = '';
+
+    var options = [{ key: '', label: 'All' }].concat(tags);
+    options.forEach(function (option) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'vault-filter';
+      button.textContent = option.label;
+      button.setAttribute('aria-pressed', option.key === currentTag ? 'true' : 'false');
+
+      button.addEventListener('click', function () {
+        if (currentTag === option.key) return;
+        currentTag = option.key;
+        writeTagToUrl(currentTag);
+        buildFilters(tags);
+        renderItems(tags);
+      });
+
+      filters.appendChild(button);
+    });
+
+    filters.hidden = false;
+  }
+
+  function renderItems(tags) {
+    if (!grid) return;
+
+    var items = currentTag === ''
+      ? allItems
+      : allItems.filter(function (item) { return tagKey(item.tag) === currentTag; });
+
+    grid.replaceChildren();
+    items.forEach(function (item) {
+      grid.appendChild(buildCard(item));
+    });
+
+    var label = tagLabel(tags);
+    announce(items.length + (items.length === 1 ? ' item' : ' items') +
+      (label ? ' tagged ' + label : '') + ' in the Vault');
+  }
+
   function renderState(message, withRetry) {
     if (!grid) return;
 
@@ -278,11 +379,10 @@
         return;
       }
 
-      grid.replaceChildren();
-      items.forEach(function (item) {
-        grid.appendChild(buildCard(item));
-      });
-      announce(items.length + (items.length === 1 ? ' item in the Vault' : ' items in the Vault'));
+      allItems = items;
+      var tags = collectTags(items);
+      buildFilters(tags);
+      renderItems(tags);
     } catch (error) {
       console.error('Vault fetch failed', error);
       renderState('Could not load the Vault. Check your connection and try again.', true);

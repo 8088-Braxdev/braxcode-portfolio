@@ -151,9 +151,8 @@ function showEmptyChat() {
   if (!inner) return;
   inner.innerHTML = `
     <div class="welcome">
-      <svg class="welcome-logo" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="100" cy="100" r="88" fill="none" stroke="#ff4c4c" stroke-width="5"/>
-        <path d="M118 18 L68 105 L98 105 L82 182 L148 82 L112 82 Z" fill="#ff4c4c"/>
+      <svg class="welcome-logo" viewBox="0 0 200 200">
+        <use href="#brax-logo"></use>
       </svg>
       <h1>New conversation</h1>
       <p>Ask Nexus anything to get started.</p>
@@ -232,7 +231,7 @@ function renderChatList() {
 }
 
 /* ---------- LOGO ---------- */
-const LOGO_SVG = '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:18px;height:18px;"><circle cx="100" cy="100" r="88" fill="none" stroke="#ff4c4c" stroke-width="7"/><path d="M118 18 L68 105 L98 105 L82 182 L148 82 L112 82 Z" fill="#ff4c4c"/></svg>';
+const LOGO_SVG = '<svg viewBox="0 0 200 200" style="width:18px;height:18px;"><use href="#brax-logo"></use></svg>';
 const SPARK_SVG = '<svg class="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2l1.75 5.15a3 3 0 001.9 1.9L20.8 11l-5.15 1.75a3 3 0 00-1.9 1.9L12 19.8l-1.75-5.15a3 3 0 00-1.9-1.9L3.2 11l5.15-1.75a3 3 0 001.9-1.9L12 2.2zM18.6 15.2l.7 2.05 2.05.7-2.05.7-.7 2.05-.7-2.05-2.05-.7 2.05-.7.7-2.05z"/></svg>';
 
 /* ---------- WELCOME ---------- */
@@ -242,9 +241,8 @@ function showWelcome() {
   toggleQuickBar(false);
   inner.innerHTML = `
     <div class="welcome">
-      <svg class="welcome-logo" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="100" cy="100" r="88" fill="none" stroke="#ff4c4c" stroke-width="5"/>
-        <path d="M118 18 L68 105 L98 105 L82 182 L148 82 L112 82 Z" fill="#ff4c4c"/>
+      <svg class="welcome-logo" viewBox="0 0 200 200">
+        <use href="#brax-logo"></use>
       </svg>
       <h1>Welcome to <span>BraxCode</span> Digitals Foundation</h1>
       <p>We build AI systems, custom web apps &amp; digital solutions from Mwanza, Tanzania. Ask Nexus anything about our work - or explore below.</p>

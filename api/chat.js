@@ -2,6 +2,34 @@ const ALLOWED_ORIGINS = ['https://braxcode.com', 'https://www.braxcode.com'];
 const MAX_MESSAGES = 20;
 const MAX_CONTENT_LENGTH = 2000;
 const GROQ_TIMEOUT_MS = 20000;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX = 12;
+const hits = new Map();
+
+/* A small per-instance guard: it slows one abusive client without storing
+   anything about the visitor. Serverless instances do not share memory, so
+   this is a speed bump, not a global quota. */
+function clientIp(req) {
+  const forwarded = req.headers['x-forwarded-for'];
+  const first = Array.isArray(forwarded) ? forwarded[0] : String(forwarded || '');
+  const ip = first.split(',')[0].trim();
+  return ip || (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+function retryAfterSeconds(ip, now) {
+  const recent = (hits.get(ip) || []).filter((at) => now - at < RATE_LIMIT_WINDOW_MS);
+  recent.push(now);
+  hits.set(ip, recent);
+
+  if (hits.size > 5000) {
+    for (const [key, stamps] of hits) {
+      if (!stamps.some((at) => now - at < RATE_LIMIT_WINDOW_MS)) hits.delete(key);
+    }
+  }
+
+  if (recent.length <= RATE_LIMIT_MAX) return 0;
+  return Math.max(1, Math.ceil((RATE_LIMIT_WINDOW_MS - (now - recent[0])) / 1000));
+}
 
 function buildContext() {
   return `
@@ -102,6 +130,12 @@ module.exports = async function handler(req, res) {
   const origin = req.headers.origin || '';
   if (!ALLOWED_ORIGINS.includes(origin)) {
     return res.status(403).json({ error: 'Forbidden' });
+  }
+
+  const retryAfter = retryAfterSeconds(clientIp(req), Date.now());
+  if (retryAfter > 0) {
+    res.setHeader('Retry-After', String(retryAfter));
+    return res.status(429).json({ error: { message: 'Too many messages. Try again in a minute.' } });
   }
 
   const KEYS = [

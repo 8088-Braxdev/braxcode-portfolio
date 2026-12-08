@@ -11,7 +11,8 @@ const BOOKS_URL = `${SITE_URL}/books`;
 const INDEX_TITLE = 'Books by Braxton Bruzzzy';
 const INDEX_DESCRIPTION =
   'Published books by Braxton Bruzzzy and BraxCode Digitals Foundation — covers, series, chapter lists, read and download links.';
-const INDEX_INTRO = 'Every published book by Braxton Bruzzzy, with covers, series and complete chapter lists.';
+const INDEX_INTRO =
+  'My books, all in one place. Each one has its cover, its series and the full chapter list, so you can read online or download the file.';
 
 const ICON_READ = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6.6C10.4 5.1 8.3 4.3 4.2 4.4v13.9c4.1-.1 6.2.6 7.8 2.1 1.6-1.5 3.7-2.2 7.8-2.1V4.4c-4.1-.1-6.2.7-7.8 2.2Z" /><path d="M12 6.6v13.8" /></svg>`;
 const ICON_DOWNLOAD = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10.4" /><path d="m7.6 10.2 4.4 4.4 4.4-4.4" /><path d="M5.2 19.8h13.6" /></svg>`;

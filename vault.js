@@ -1,9 +1,20 @@
-/* BraxCode Vault - copy buttons and mobile navigation.
-   The page is static: every file lives under /vault/ and is copied
-   with fetch + the Clipboard API, or downloaded through its link. */
+/* BraxCode Vault - live items from Supabase plus mobile navigation.
+   Items are fetched with plain fetch (no SDK) and rendered with
+   createElement/textContent only. Prompts are copied from memory or saved
+   as a .txt Blob; files link straight to their public storage URL. */
 
 (function () {
   'use strict';
+
+  var SUPABASE_URL = 'https://lopjjyxeypggctwxgrjo.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_bGkDJCOyiE1srtMaxr1RRg_DAAHjxCf';
+  var VAULT_QUERY = SUPABASE_URL +
+    '/rest/v1/vault_items?select=slug,title,tag,description,kind,prompt_text,file_url,file_name' +
+    '&published=eq.true&order=sort_order.asc,created_at.desc';
+  var FILE_PREFIX = SUPABASE_URL + '/storage/v1/object/public/vault-files/';
+  var WHATSAPP_URL = 'https://wa.me/255618811359';
+  var MAX_ITEMS = 60;
+  var TIMEOUT_MS = 8000;
 
   /* ---------- Mobile navigation ---------- */
 
@@ -39,8 +50,9 @@
     });
   }
 
-  /* ---------- Copy to clipboard ---------- */
+  /* ---------- Vault items ---------- */
 
+  var grid = document.getElementById('vaultGrid');
   var status = document.getElementById('vaultStatus');
   var resetTimers = new WeakMap();
 
@@ -48,42 +60,239 @@
     if (status) status.textContent = message;
   }
 
-  async function copyFile(src) {
-    var response = await fetch(src);
-    if (!response.ok) throw new Error('Could not load ' + src);
-    if (!navigator.clipboard) throw new Error('Clipboard unavailable');
-    await navigator.clipboard.writeText(await response.text());
+  function text(value) {
+    return typeof value === 'string' ? value.trim() : '';
   }
 
-  function resetLabel(button, label, text) {
+  function isValidItem(item) {
+    if (!item || typeof item !== 'object' || text(item.title) === '') return false;
+    if (item.kind === 'prompt') return text(item.prompt_text) !== '';
+    if (item.kind === 'file') return text(item.file_url).indexOf(FILE_PREFIX) === 0;
+    return false;
+  }
+
+  function resetLabel(button, label, message) {
     var timer = resetTimers.get(button);
     if (timer) clearTimeout(timer);
     resetTimers.set(button, setTimeout(function () {
-      label.textContent = text;
+      label.textContent = message;
     }, 2200));
   }
 
-  function initCopyButtons() {
-    var buttons = document.querySelectorAll('[data-copy-src]');
-    Array.prototype.forEach.call(buttons, function (button) {
-      var label = button.querySelector('.copy-label') || button;
-      var defaultText = label.textContent;
+  function legacyCopy(value) {
+    var area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    area.style.left = '-1000px';
+    document.body.appendChild(area);
+    area.select();
+    area.setSelectionRange(0, area.value.length);
 
-      button.addEventListener('click', async function () {
-        try {
-          await copyFile(button.dataset.copySrc);
-          label.textContent = 'Copied';
-          announce('Copied to clipboard');
-          resetLabel(button, label, defaultText);
-        } catch (error) {
-          label.textContent = 'Copy failed, use Download';
-          announce('Copy failed');
-          resetLabel(button, label, defaultText);
-        }
+    var copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch (error) {
+      copied = false;
+    }
+    document.body.removeChild(area);
+
+    if (!copied) throw new Error('Copy command failed');
+  }
+
+  function copyText(value) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(value).catch(function () {
+        legacyCopy(value);
       });
+    }
+    return new Promise(function (resolve) {
+      legacyCopy(value);
+      resolve();
     });
   }
 
+  function buildCopyButton(item) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-primary';
+
+    var label = document.createElement('span');
+    label.className = 'copy-label';
+    label.textContent = 'Copy';
+    button.appendChild(label);
+
+    button.addEventListener('click', function () {
+      copyText(item.prompt_text).then(function () {
+        label.textContent = 'Copied';
+        announce('Copied to clipboard');
+        resetLabel(button, label, 'Copy');
+      }).catch(function (error) {
+        console.error('Vault copy failed', error);
+        label.textContent = 'Copy failed';
+        announce('Copy failed');
+        resetLabel(button, label, 'Copy');
+      });
+    });
+
+    return button;
+  }
+
+  function buildPromptDownload(item) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-ghost';
+    button.textContent = 'Download';
+
+    button.addEventListener('click', function () {
+      var blob = new Blob([item.prompt_text], { type: 'text/plain' });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      var name = text(item.slug).replace(/[^a-zA-Z0-9._-]+/g, '-') || 'vault-item';
+
+      link.href = url;
+      link.download = name + '.txt';
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
+
+    return button;
+  }
+
+  function buildFileLink(item) {
+    var link = document.createElement('a');
+    link.className = 'btn btn-primary';
+    link.href = text(item.file_url);
+    link.textContent = 'Download';
+    link.setAttribute('download', text(item.file_name));
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  }
+
+  function buildCard(item) {
+    var card = document.createElement('li');
+    card.className = 'card vault-card';
+
+    if (text(item.tag) !== '') {
+      var tag = document.createElement('p');
+      tag.className = 'vault-tag';
+      tag.textContent = text(item.tag);
+      card.appendChild(tag);
+    }
+
+    var title = document.createElement('h3');
+    title.textContent = text(item.title);
+    card.appendChild(title);
+
+    if (text(item.description) !== '') {
+      var description = document.createElement('p');
+      description.textContent = text(item.description);
+      card.appendChild(description);
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'vault-actions';
+
+    if (item.kind === 'prompt') {
+      actions.appendChild(buildCopyButton(item));
+      actions.appendChild(buildPromptDownload(item));
+    } else {
+      actions.appendChild(buildFileLink(item));
+    }
+
+    card.appendChild(actions);
+    return card;
+  }
+
+  function renderState(message, withRetry) {
+    if (!grid) return;
+
+    var card = document.createElement('li');
+    card.className = 'card vault-card';
+
+    var paragraph = document.createElement('p');
+    paragraph.textContent = message;
+    card.appendChild(paragraph);
+
+    if (withRetry) {
+      var actions = document.createElement('div');
+      actions.className = 'vault-actions';
+
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn btn-primary';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', function () { load(); });
+      actions.appendChild(retry);
+
+      var whatsapp = document.createElement('a');
+      whatsapp.className = 'btn btn-ghost';
+      whatsapp.href = WHATSAPP_URL;
+      whatsapp.textContent = 'Chat on WhatsApp';
+      whatsapp.target = '_blank';
+      whatsapp.rel = 'noopener noreferrer';
+      actions.appendChild(whatsapp);
+
+      card.appendChild(actions);
+    }
+
+    grid.replaceChildren(card);
+  }
+
+  async function load() {
+    if (!grid) return;
+
+    grid.setAttribute('aria-busy', 'true');
+    renderState('Loading the Vault...');
+    announce('Loading the Vault...');
+
+    var controller = new AbortController();
+    var timeoutId = setTimeout(function () { controller.abort(); }, TIMEOUT_MS);
+
+    try {
+      var response = await fetch(VAULT_QUERY, {
+        method: 'GET',
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: 'Bearer ' + SUPABASE_KEY,
+          Accept: 'application/json'
+        },
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+
+      if (!response.ok) throw new Error('Vault fetch failed');
+      var rows = await response.json();
+      if (!Array.isArray(rows)) throw new Error('Invalid vault data');
+
+      var items = rows.filter(isValidItem).slice(0, MAX_ITEMS);
+
+      if (items.length === 0) {
+        renderState('New tools land here soon. Follow @braxcode_digitals.');
+        announce('The Vault is empty');
+        return;
+      }
+
+      grid.replaceChildren();
+      items.forEach(function (item) {
+        grid.appendChild(buildCard(item));
+      });
+      announce(items.length + (items.length === 1 ? ' item in the Vault' : ' items in the Vault'));
+    } catch (error) {
+      console.error('Vault fetch failed', error);
+      renderState('Could not load the Vault. Check your connection and try again.', true);
+      announce('Could not load the Vault');
+    } finally {
+      grid.setAttribute('aria-busy', 'false');
+      clearTimeout(timeoutId);
+    }
+  }
+
   initNavigation();
-  initCopyButtons();
+  load();
 })();

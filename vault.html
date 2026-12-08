@@ -6,10 +6,10 @@
   <meta name="color-scheme" content="dark" />
   <meta name="theme-color" content="#050507" />
   <title>BraxCode Vault: Free AI Coding Prompts, Templates and Cheat Sheets</title>
-  <meta name="description" content="Free tools for people building apps with AI: a 14-point security audit prompt, AI project templates, VS Code extensions and a Git cheat sheet. Copy or download, no signup." />
+  <meta name="description" content="Free prompts, templates and cheat sheets for people building apps with AI. Copy or download, no signup." />
   <link rel="canonical" href="https://braxcode.com/vault.html" />
   <meta property="og:title" content="BraxCode Vault" />
-  <meta property="og:description" content="Free prompts, templates and cheat sheets for AI-assisted builders. No signup." />
+  <meta property="og:description" content="Free prompts, templates and cheat sheets for people building apps with AI. Copy or download, no signup." />
   <meta property="og:url" content="https://braxcode.com/vault.html" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://braxcode.com/BraxCode-Logo.png" />
@@ -59,42 +59,10 @@
     <section class="section" aria-labelledby="vault-title">
       <div class="wrap">
         <h2 id="vault-title">The Vault</h2>
-        <ul class="card-grid">
-          <li class="card vault-card">
-            <p class="vault-tag">Prompt</p>
-            <h3>Security Audit Prompt</h3>
-            <p>14 attacks hackers try on AI-built apps. Paste it into your AI together with your code.</p>
-            <div class="vault-actions">
-              <button class="btn btn-primary" type="button" data-copy-src="vault/security-audit-prompt.txt"><span class="copy-label">Copy</span></button>
-              <a class="btn btn-ghost" href="vault/security-audit-prompt.txt" download>Download</a>
-            </div>
-          </li>
-          <li class="card vault-card">
-            <p class="vault-tag">Templates</p>
-            <h3>6 Files Your AI Needs</h3>
-            <p>PRD, app flow, TRD, UI, rules file and progress file. Replace everything in [BRACKETS].</p>
-            <div class="vault-actions">
-              <a class="btn btn-primary" href="vault/6-ai-files-templates.zip" download>Download .zip</a>
-            </div>
-          </li>
-          <li class="card vault-card">
-            <p class="vault-tag">VS Code</p>
-            <h3>6 Extensions for Mobile Builders</h3>
-            <p>Six extensions and the commands to install them all at once.</p>
-            <div class="vault-actions">
-              <button class="btn btn-primary" type="button" data-copy-src="vault/install-extensions.txt"><span class="copy-label">Copy</span></button>
-              <a class="btn btn-ghost" href="vault/6-extensions-list.md" download>Download list</a>
-            </div>
-          </li>
-          <li class="card vault-card">
-            <p class="vault-tag">Cheat sheet</p>
-            <h3>Git &amp; GitHub Cheat Sheet</h3>
-            <p>The commands you actually use, in plain English. Includes how to keep .env out of Git.</p>
-            <div class="vault-actions">
-              <a class="btn btn-primary" href="vault/git-github-cheat-sheet.pdf" download>Download PDF</a>
-            </div>
-          </li>
-        </ul>
+        <noscript>
+          <p>Enable JavaScript to see the Vault.</p>
+        </noscript>
+        <ul class="card-grid" id="vaultGrid" aria-busy="true"></ul>
         <p class="sr-only" role="status" id="vaultStatus"></p>
       </div>
     </section>

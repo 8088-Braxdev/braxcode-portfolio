@@ -61,6 +61,7 @@ function header(currentPage) {
         <a href="/#services">Services</a>
         <a href="/#projects">Projects</a>
         <a href="/books"${current('books')}>Books</a>
+        <a href="/vault.html"${current('vault')}>Vault</a>
         <a href="/#pricing">Pricing</a>
         <a href="/#about">About</a>
         <a href="/#contact">Contact</a>
@@ -82,6 +83,7 @@ const FOOTER = `
         <a href="/braxton">About Braxton</a>
         <a href="/books">Books</a>
         <a href="/gallery.html">Project gallery</a>
+        <a href="/vault.html">Vault</a>
         <a href="https://devshowcase.braxcode.com" target="_blank" rel="noopener noreferrer">DevShowcase</a>
         <a href="/privacy.html">Privacy</a>
         <a href="/terms.html">Terms</a>

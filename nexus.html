@@ -64,14 +64,45 @@
 
 <body>
 
+  <!-- Logo sprite: referenced by the sidebar, topbar and welcome screens -->
+  <svg class="svg-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+    <symbol id="brax-logo" viewBox="0 0 200 200">
+      <!-- Outer ring -->
+      <circle cx="100" cy="100" r="88" fill="none" stroke="#ff4c4c" stroke-width="5" />
+      <!-- Circuit breaks on ring -->
+      <path d="M100 12 L100 4" stroke="#ff4c4c" stroke-width="3" stroke-linecap="round" />
+      <circle cx="100" cy="4" r="2.5" fill="#ff4c4c" />
+      <!-- Circuit arms -->
+      <path d="M25 55 L14 46 L6 46" stroke="#ff4c4c" stroke-width="2.5" stroke-linecap="round" fill="none" />
+      <circle cx="4" cy="46" r="2.5" fill="#ff4c4c" />
+      <path d="M170 62 L180 52 L188 52" stroke="#ff4c4c" stroke-width="2.5" stroke-linecap="round" fill="none" />
+      <circle cx="190" cy="52" r="2.5" fill="#ff4c4c" />
+      <path d="M158 170 L166 180 L166 188" stroke="#ff4c4c" stroke-width="2.5" stroke-linecap="round" fill="none" />
+      <circle cx="166" cy="192" r="2.5" fill="#ff4c4c" />
+      <path d="M42 165 L30 178 L22 178" stroke="#ff4c4c" stroke-width="2.5" stroke-linecap="round" fill="none" />
+      <circle cx="18" cy="178" r="2.5" fill="#ff4c4c" />
+      <!-- Inner ring -->
+      <circle cx="100" cy="100" r="72" fill="none" stroke="#ff4c4c" stroke-width="2" stroke-dasharray="6 4"
+        opacity="0.5" />
+      <!-- Lightning bolt -->
+      <path d="M118 18 L68 105 L98 105 L82 182 L148 82 L112 82 Z" fill="#ff4c4c" opacity="0.9" />
+      <path d="M118 18 L68 105 L98 105 L82 182 L148 82 L112 82 Z" fill="none" stroke="#ff6b6b" stroke-width="1.5"
+        opacity="0.6" />
+      <!-- Circuit dots -->
+      <circle cx="140" cy="138" r="3" fill="#ff4c4c" opacity="0.7" />
+      <circle cx="60" cy="80" r="3" fill="#ff4c4c" opacity="0.7" />
+      <path d="M138 138 L152 138 L158 130" stroke="#ff4c4c" stroke-width="1.5" fill="none" opacity="0.6" />
+      <path d="M60 80 L46 80 L40 88" stroke="#ff4c4c" stroke-width="1.5" fill="none" opacity="0.6" />
+    </symbol>
+  </svg>
+
   <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
       <a class="sidebar-brand" href="/" aria-label="BraxCode home">
-        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="100" cy="100" r="88" fill="none" stroke="#ff4c4c" stroke-width="7" />
-          <path d="M118 18 L68 105 L98 105 L82 182 L148 82 L112 82 Z" fill="#ff4c4c" />
+        <svg viewBox="0 0 200 200">
+          <use href="#brax-logo"></use>
         </svg>
         <span class="sidebar-brand-name">Nexus <span>AI</span></span>
       </a>
@@ -119,9 +150,8 @@
         </svg>
       </button>
       <div class="topbar-mobile-brand">
-        <svg class="topbar-logo" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="100" cy="100" r="88" fill="none" stroke="#ff4c4c" stroke-width="7" />
-          <path d="M118 18 L68 105 L98 105 L82 182 L148 82 L112 82 Z" fill="#ff4c4c" />
+        <svg class="topbar-logo" viewBox="0 0 200 200">
+          <use href="#brax-logo"></use>
         </svg>
         <span class="topbar-mobile-name">Nexus <span>AI</span></span>
       </div>

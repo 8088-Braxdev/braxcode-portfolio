@@ -374,7 +374,7 @@
       var items = rows.filter(isValidItem).slice(0, MAX_ITEMS);
 
       if (items.length === 0) {
-        renderState('New tools land here soon. Follow @braxcode_digitals.');
+        renderState('New tools land here soon. Follow BraxCode on Facebook.');
         announce('The Vault is empty');
         return;
       }

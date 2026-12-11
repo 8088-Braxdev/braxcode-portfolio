@@ -397,9 +397,12 @@ function renderBookPage(book, chapters) {
   const series = plainText(book.series);
   const coverUrl = publicAssetUrl(book.coverUrl);
   const adult = isAdultRating(book.ageRating);
-  const description = `${title} by Braxton Bruzzzy${
-    blurb ? ` — ${shorten(blurb, 140)}` : ''
-  }. Published by ${SITE_NAME}.`;
+  /* Keep the description near 150 characters, which is the length Google
+     usually shows. The blurb leads, and the author follows as a short byline. */
+  const blurbLine = shorten(blurb, 120);
+  const description = blurbLine
+    ? `${/[.!?…]$/.test(blurbLine) ? blurbLine : `${blurbLine}.`} By ${AUTHOR_NAME}.`
+    : `${title} by ${AUTHOR_NAME}, published by ${SITE_NAME}.`;
 
   const bookJsonLd = {
     '@type': 'Book',
